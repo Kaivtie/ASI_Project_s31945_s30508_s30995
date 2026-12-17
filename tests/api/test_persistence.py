@@ -1,9 +1,46 @@
 import sqlite3
 
 from fastapi.testclient import TestClient
-from tests.api.test_app import VALID_PAYLOAD, FakePredictionService
 
 import asi_project.api.app as api
+from asi_project.api.schemas import PredictionResponse
+
+VALID_PAYLOAD = {
+    "cap-diameter": 5.2,
+    "stem-height": 8.1,
+    "stem-width": 12.4,
+    "cap-shape": "x",
+    "cap-surface": "s",
+    "cap-color": "n",
+    "does-bruise-or-bleed": "f",
+    "gill-attachment": "a",
+    "gill-spacing": "c",
+    "gill-color": "w",
+    "stem-root": None,
+    "stem-surface": None,
+    "stem-color": "w",
+    "veil-type": None,
+    "veil-color": None,
+    "has-ring": "f",
+    "ring-type": None,
+    "spore-print-color": None,
+    "habitat": "d",
+    "season": "a",
+}
+
+
+class FakePredictionService:
+    model_version = "test-model-v1"
+
+    def __init__(self, package_path):
+        self.package_path = package_path
+
+    def predict(self, data):
+        return PredictionResponse(
+            label=1,
+            positive_probability=0.87,
+            model_version=self.model_version,
+        )
 
 
 def test_prediction_saved_to_sqlite(monkeypatch, tmp_path):
