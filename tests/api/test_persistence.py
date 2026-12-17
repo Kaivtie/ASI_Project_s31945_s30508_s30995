@@ -1,10 +1,9 @@
-
 import sqlite3
 
 from fastapi.testclient import TestClient
+from tests.api.test_app import VALID_PAYLOAD, FakePredictionService
 
 import asi_project.api.app as api
-from tests.api.test_app import FakePredictionService, VALID_PAYLOAD
 
 
 def test_prediction_saved_to_sqlite(monkeypatch, tmp_path):
