@@ -1,0 +1,9 @@
+# Do budowania API wystarczą zależności i moduły używane przy predykcji.
+**
+!constraints.txt
+!requirements/preflight-s4.txt
+!src/asi_project/__init__.py
+!src/asi_project/config.py
+!src/asi_project/data.py
+!src/asi_project/model_package.py
+!src/asi_project/api/*.py
