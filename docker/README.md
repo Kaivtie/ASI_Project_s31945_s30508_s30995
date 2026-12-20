@@ -86,7 +86,7 @@ wysyłających predykcje w tym samym czasie.
 docker stop asi-s4
 docker rm asi-s4
 start_asi_api
-curl -fsS --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/healthz
+curl -fsS --retry 30 --retry-all-errors --retry-delay 1 http://127.0.0.1:8765/healthz
 docker exec asi-s4 python -c "import sqlite3; print(sqlite3.connect('data/sqlite/predictions.db').execute('SELECT id, prediction, model_version FROM prediction_logs ORDER BY id DESC LIMIT 1').fetchone())"
 python scripts/smoke_api.py --base-url http://127.0.0.1:8765 --expected-persistence sql
 ```
