@@ -7,8 +7,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import APIKeyHeader
 
 from asi_project.api.config import APISettings
-from asi_project.api.database import PredictionLog, create_database
+from asi_project.api.database import create_database
 from asi_project.api.logging_config import configure_logging
+from asi_project.api.repository import PredictionRepository
 from asi_project.api.schemas import PredictionRequest, PredictionResponse
 from asi_project.api.service import PredictionService
 
@@ -62,14 +63,10 @@ def predict(data: PredictionRequest, request: Request) -> PredictionResponse:
     database_session = request.app.state.database_session
 
     if database_session is not None:
-        with database_session() as session:
-            session.add(
-                PredictionLog(
-                    prediction=result.label,
-                    model_version=result.model_version,
-                )
-            )
-            session.commit()
+        PredictionRepository(database_session).save(
+            prediction=result.label,
+            model_version=result.model_version,
+        )
 
     request.app.state.logger.info(
         "prediction_completed",
