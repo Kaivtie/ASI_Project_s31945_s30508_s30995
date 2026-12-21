@@ -97,6 +97,13 @@ kedro run --env ci
 
 Wyniki próbki będą w tych samych folderach co wyżej, ale w podfolderach `ci/`.
 
+## API w Dockerze (Sprint 4)
+
+[Instrukcja uruchomienia](docker/README.md) opisuje pobranie modelu CatBoost, budowę
+obrazu, test API i sprawdzenie, czy predykcja zostaje w SQLite po odtworzeniu kontenera.
+W CI testy `pytest tests/api` korzystają z modelu testowego i tymczasowej bazy.
+Osobny krok sprawdza kontener z limitem 1 GiB i modelem CatBoost z próbki CI.
+
 ## Start Sprintu 1
 
 Wymagania: Miniforge (conda), Git, VS Code (wspierane oficjalnie) i środowisko `asi-ml`

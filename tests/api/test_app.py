@@ -49,6 +49,7 @@ class FakePredictionService:
 def client(monkeypatch):
     monkeypatch.setenv("API_KEY", API_KEY)
     monkeypatch.setenv("MODEL_PACKAGE_PATH", "unused-test-path")
+    monkeypatch.setenv("PERSISTENCE_MODE", "disabled")
     monkeypatch.setattr(api, "PredictionService", FakePredictionService)
 
     with TestClient(api.app) as test_client:

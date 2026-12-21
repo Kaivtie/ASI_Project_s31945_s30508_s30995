@@ -35,18 +35,22 @@ jobs:
           environment-file: environment.yml
           cache-environment: true
 
-      - name: Cache pip (Sprinty 2 i 3)
+      - name: Cache pip (Sprinty 2–4)
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ hashFiles('requirements/preflight-s2.txt', 'requirements/preflight-s3.txt', 'constraints.txt') }}
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements/preflight-s*.txt', 'constraints.txt') }}
 
-      - name: Instalacja zależności Sprintów 2 i 3
+      - name: Instalacja zależności Sprintów 2–4
         run: |
           python -m pip install -r requirements/preflight-s2.txt -c constraints.txt
           python -m pip install -r requirements/preflight-s3.txt -c constraints.txt
-          python -m pip install fastapi httpx -c constraints.txt
+          python -m pip install -r requirements/preflight-s4.txt -c constraints.txt
           python -m pip check
+
+      - name: Sprawdzenie zależności API
+        run: |
+          python -c "from fastapi.testclient import TestClient; from sqlalchemy import create_engine; from pydantic_settings import BaseSettings; import uvicorn, httpx"
 
       - name: Instalacja pakietu projektu
         run: python -m pip install --no-deps -e .
@@ -66,8 +70,42 @@ jobs:
       - name: pre-commit
         run: pre-commit run --all-files --show-diff-on-failure
 
-      - name: pytest
-        run: pytest
+      - name: Testy API
+        run: pytest tests/api
+
+      - name: Pozostałe testy
+        run: pytest --ignore=tests/api
+
+      - name: Smoke API w Dockerze na próbce CI (1 GiB)
+        env:
+          MODEL_PACKAGE_PATH: data/06_models/ci/smoke
+          DATABASE_URL: sqlite:///data/sqlite/predictions.db
+        run: |
+          python - <<'PY'
+          import os
+          import pandas as pd
+          from asi_project.model_package import save_model_package
+          from asi_project.pipelines.data_science.nodes import prepare_mushroom_data, train_autogluon
+
+          X, _, y, _ = prepare_mushroom_data(pd.read_csv("data/01_raw/sample.csv"))
+          model = train_autogluon(X, y, "CAT", 30, "data/06_models/ci/smoke-catboost")
+          metadata = {"features": list(X.columns), "git_sha": "ci"}
+          save_model_package(model, metadata, os.environ["MODEL_PACKAGE_PATH"])
+          PY
+
+          docker build -f docker/api.Dockerfile -t asi-api:ci .
+          mkdir -p data/sqlite
+          export API_KEY="$(openssl rand -hex 32)"
+          docker run -d --rm --name asi-api --memory 1g --user "$(id -u):$(id -g)" \
+            -p 127.0.0.1:8765:8765 -e PORT=8765 -e PERSISTENCE_MODE=sql \
+            -e API_KEY -e DATABASE_URL -e MODEL_PACKAGE_PATH \
+            -v "$PWD/$MODEL_PACKAGE_PATH:/app/$MODEL_PACKAGE_PATH:ro" \
+            -v "$PWD/data/sqlite:/app/data/sqlite" asi-api:ci
+          trap 'docker stop asi-api' EXIT
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 1 http://127.0.0.1:8765/healthz
+          python scripts/smoke_api.py --base-url http://127.0.0.1:8765 --expected-persistence sql
+          docker stats --no-stream asi-api
+          test "$(docker exec asi-api cat /sys/fs/cgroup/memory.max)" = 1073741824
 
       - name: Kedro na próbce CI
         env:
@@ -98,5 +136,5 @@ jobs:
       # Testy nodów i pakietu modelu dodaje zespół w tests/; pytest je wykrywa.
       # S2: `kedro run --env ci` sprawdza gotowy pipeline na próbce CI.
       # S3: testy zapisu i odczytu modelu bez logowania do W&B ani treningu AutoGluona.
-      # S4: testy API (tests/api/) bez prawdziwego modelu i bazy danych.
+      # S4: testy API i kontenera bez pobierania produkcyjnego modelu z W&B.
       # S6 (OPTIONAL): deploy z CI jako osobny workflow.

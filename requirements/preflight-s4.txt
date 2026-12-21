@@ -1,0 +1,6 @@
+# Sprint 4 – API, SQLite i testy HTTP (asi-reference, PR #12)
+fastapi==0.128.2
+uvicorn==0.48.0
+sqlalchemy==2.0.50
+pydantic-settings==2.14.1
+httpx==0.28.1
