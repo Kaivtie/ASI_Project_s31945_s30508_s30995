@@ -1,4 +1,3 @@
-
 from asi_project.api.database import PredictionLog
 
 
